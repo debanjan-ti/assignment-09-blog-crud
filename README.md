@@ -3,11 +3,13 @@
 An editorial blog platform (*Margin & Field*) supporting full **CRUD** operations with **Axios** and **JSON Server** (`db.json`), rich media posts, keyword search, and a strict **1,000-word limit**.
 
 ## Live Demo
-- **Frontend Deployment:** https://debanjan-ti.github.io/assignment-09-blog-crud/
+- **Full Live Deployment:** https://debanjan-ti.github.io/assignment-09-blog-crud/
 - **Repository:** https://github.com/debanjan-ti/assignment-09-blog-crud
 
 > [!NOTE]
-> JSON Server runs locally on `http://localhost:3001`. The GitHub Pages deployment serves the frontend UI and demonstrates the API error/retry handling when no local mock server is running.
+> - **Locally (`localhost`):** Uses real **Axios + JSON Server** (`http://localhost:3001/blogs` backed by `db.json`).
+> - **On GitHub Pages:** Automatically falls back to a browser-persisted store (`localStorage`) seeded directly from `db.json`, so **Add, Edit, Delete, View, and Search** all work fully live without a local server.
+> - **Custom hosted backend:** Set `VITE_API_BASE_URL=https://your-json-server-host` to point any deployed build at a remote JSON Server.
 
 ## Features
 - Full CRUD via **Axios** (`GET`, `POST`, `PUT`, `DELETE`) backed by `db.json` (`blogs` collection)

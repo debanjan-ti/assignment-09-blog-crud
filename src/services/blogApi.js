@@ -1,6 +1,18 @@
 import axios from 'axios';
+import seedData from '../../db.json';
 
-const API_BASE_URL = 'http://localhost:3001';
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+const STORAGE_KEY = 'margin_and_field_blogs_v1';
+
+const ENV_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim();
+const IS_LOCAL_DEV =
+  typeof window !== 'undefined' && LOCAL_HOSTS.has(window.location.hostname);
+
+// On localhost or when VITE_API_BASE_URL is configured, use real Axios + JSON Server.
+// On static hosts (e.g. GitHub Pages) with no hosted backend configured, fall back
+// transparently to a browser-persisted store seeded from db.json so full CRUD works live.
+export const USING_REMOTE_API = Boolean(ENV_API_BASE) || IS_LOCAL_DEV;
+export const API_BASE_URL = ENV_API_BASE || 'http://localhost:3001';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -10,37 +22,117 @@ const apiClient = axios.create({
   },
 });
 
-export async function fetchBlogs(keyword = '') {
-  const trimmed = keyword.trim();
-  const params = trimmed ? { q: trimmed } : undefined;
-  const response = await apiClient.get('/blogs', { params });
-  const list = Array.isArray(response.data) ? response.data : [];
+function sortNewestFirst(list) {
   return [...list].sort((a, b) =>
     String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
   );
 }
 
+function readLocalBlogs() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  const initial = Array.isArray(seedData?.blogs) ? seedData.blogs : [];
+  writeLocalBlogs(initial);
+  return initial;
+}
+
+function writeLocalBlogs(blogs) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(blogs));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function simulateDelay(ms = 180) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function fetchBlogs(keyword = '') {
+  const trimmed = keyword.trim();
+
+  if (USING_REMOTE_API) {
+    const params = trimmed ? { q: trimmed } : undefined;
+    const response = await apiClient.get('/blogs', { params });
+    const list = Array.isArray(response.data) ? response.data : [];
+    return sortNewestFirst(list);
+  }
+
+  await simulateDelay(160);
+  const all = readLocalBlogs();
+  if (!trimmed) return sortNewestFirst(all);
+  const q = trimmed.toLowerCase();
+  return sortNewestFirst(
+    all.filter((blog) =>
+      [blog.title, blog.author, blog.category, blog.content].some((field) =>
+        String(field || '')
+          .toLowerCase()
+          .includes(q)
+      )
+    )
+  );
+}
+
 export async function createBlog(blogData) {
-  const response = await apiClient.post('/blogs', blogData);
-  return response.data;
+  if (USING_REMOTE_API) {
+    const response = await apiClient.post('/blogs', blogData);
+    return response.data;
+  }
+
+  await simulateDelay(140);
+  const all = readLocalBlogs();
+  const maxId = all.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0);
+  const created = { ...blogData, id: maxId + 1 };
+  writeLocalBlogs([created, ...all]);
+  return created;
 }
 
 export async function updateBlog(id, blogData) {
-  const response = await apiClient.put(`/blogs/${id}`, blogData);
-  return response.data;
+  if (USING_REMOTE_API) {
+    const response = await apiClient.put(`/blogs/${id}`, blogData);
+    return response.data;
+  }
+
+  await simulateDelay(140);
+  const all = readLocalBlogs();
+  const updated = { ...blogData, id };
+  writeLocalBlogs(
+    all.map((item) => (String(item.id) === String(id) ? updated : item))
+  );
+  return updated;
 }
 
 export async function deleteBlog(id) {
-  await apiClient.delete(`/blogs/${id}`);
+  if (USING_REMOTE_API) {
+    await apiClient.delete(`/blogs/${id}`);
+    return id;
+  }
+
+  await simulateDelay(120);
+  const all = readLocalBlogs();
+  writeLocalBlogs(all.filter((item) => String(item.id) !== String(id)));
   return id;
+}
+
+export async function resetSeedBlogs() {
+  const initial = Array.isArray(seedData?.blogs) ? seedData.blogs : [];
+  writeLocalBlogs(initial);
+  return sortNewestFirst(initial);
 }
 
 export function getReadableApiError(error) {
   if (error.code === 'ECONNABORTED') {
-    return 'Request timed out while contacting JSON Server (http://localhost:3001).';
+    return `Request timed out while contacting JSON Server (${API_BASE_URL}).`;
   }
   if (!error.response) {
-    return 'Could not connect to JSON Server at http://localhost:3001. Start it with "npm.cmd run server" or "npm.cmd run dev:all" inside assignment-09.';
+    return `Could not connect to JSON Server at ${API_BASE_URL}. Start it with "npm.cmd run server" or "npm.cmd run dev:all" inside assignment-09.`;
   }
   return `API request failed (HTTP ${error.response.status}): ${
     error.response.statusText || 'Server error'

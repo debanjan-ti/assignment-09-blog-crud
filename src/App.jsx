@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import BlogEditor from './components/BlogEditor.jsx';
 import BlogReader from './components/BlogReader.jsx';
 import {
+  API_BASE_URL,
   createBlog,
   deleteBlog,
   fetchBlogs,
   getReadableApiError,
+  resetSeedBlogs,
   updateBlog,
+  USING_REMOTE_API,
 } from './services/blogApi.js';
 import {
   CATEGORIES,
@@ -109,9 +112,26 @@ function App() {
     }
   };
 
+  const handleResetDemo = async () => {
+    const confirmed = window.confirm(
+      'Reset the browser demo blog list back to the original db.json sample posts?'
+    );
+    if (!confirmed) return;
+    const restored = await resetSeedBlogs();
+    setBlogs(restored);
+    setActiveBlog(null);
+    setMode('list');
+    setSearchInput('');
+    setActiveKeyword('');
+    setSelectedCategory('All');
+    setNotice('Restored original sample posts from db.json.');
+  };
+
   const handleDelete = async (blog) => {
     const confirmed = window.confirm(
-      `Delete "${blog.title}" permanently from db.json?`
+      USING_REMOTE_API
+        ? `Delete "${blog.title}" permanently from db.json?`
+        : `Delete "${blog.title}" from this browser session?`
     );
     if (!confirmed) return;
 
@@ -158,6 +178,29 @@ function App() {
       </header>
 
       <main className="container main-content">
+        <div className="mode-strip">
+          <span>
+            {USING_REMOTE_API ? (
+              <>
+                Backend: <strong>Axios + JSON Server</strong> (<code>{API_BASE_URL}</code>)
+              </>
+            ) : (
+              <>
+                <strong>Live Browser Mode:</strong> Full CRUD works right here, seeded from <code>db.json</code> and saved in <code>localStorage</code>.
+              </>
+            )}
+          </span>
+          {!USING_REMOTE_API && (
+            <button
+              type="button"
+              className="mode-reset-btn"
+              onClick={handleResetDemo}
+            >
+              Reset Sample Posts
+            </button>
+          )}
+        </div>
+
         {notice && (
           <div className="notice-banner" role="status">
             <span>{notice}</span>
