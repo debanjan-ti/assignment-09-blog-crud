@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460">
+  <rect width="900" height="460" fill="#20262b"/>
+  <rect x="64" y="64" width="772" height="332" rx="14" fill="#2b333a" stroke="#424d57" stroke-width="2"/>
+  <circle cx="102" cy="96" r="7" fill="#c96567"/>
+  <circle cx="126" cy="96" r="7" fill="#d4aa63"/>
+  <circle cx="150" cy="96" r="7" fill="#6da182"/>
+  <rect x="110" y="148" width="230" height="16" rx="4" fill="#6da182" opacity="0.8"/>
+  <rect x="110" y="182" width="420" height="14" rx="4" fill="#8ca2b5" opacity="0.65"/>
+  <rect x="140" y="214" width="360" height="14" rx="4" fill="#b8c4cf" opacity="0.5"/>
+  <rect x="140" y="246" width="290" height="14" rx="4" fill="#d4aa63" opacity="0.65"/>
+  <rect x="110" y="278" width="180" height="14" rx="4" fill="#8ca2b5" opacity="0.55"/>
+  <circle cx="695" cy="242" r="78" fill="#7a2634" opacity="0.32"/>
+  <path d="M662 242 L688 214 M662 242 L688 270 M728 242 L702 214 M728 242 L702 270" stroke="#e9e1d5" stroke-width="5" stroke-linecap="round"/>
+  <text x="110" y="346" font-family="Georgia, serif" font-size="24" fill="#f0eae0">TECHNOLOGY &amp; CRAFT</text>
+</svg>

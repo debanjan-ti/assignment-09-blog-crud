@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460">
+  <rect width="900" height="460" fill="#e9ede7"/>
+  <rect x="115" y="102" width="670" height="256" rx="16" fill="#faf9f6" stroke="#c3cbbe" stroke-width="2"/>
+  <rect x="165" y="150" width="220" height="160" rx="8" fill="#4a5d3f" opacity="0.16"/>
+  <circle cx="275" cy="230" r="42" fill="#4a5d3f" opacity="0.48"/>
+  <rect x="425" y="165" width="290" height="18" rx="4" fill="#3a4534" opacity="0.72"/>
+  <rect x="425" y="204" width="245" height="12" rx="4" fill="#707c6b" opacity="0.5"/>
+  <rect x="425" y="230" width="270" height="12" rx="4" fill="#707c6b" opacity="0.45"/>
+  <rect x="425" y="256" width="210" height="12" rx="4" fill="#707c6b" opacity="0.4"/>
+  <text x="165" y="340" font-family="Georgia, serif" font-size="22" fill="#3a4534">DIGITAL MINIMALISM &amp; FOCUS</text>
+</svg>

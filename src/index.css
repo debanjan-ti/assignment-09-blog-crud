@@ -1,0 +1,57 @@
+:root {
+  --bg-page: #faf8f4;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2eee6;
+  --ink: #1f1d1b;
+  --ink-secondary: #4e4942;
+  --ink-muted: #726b61;
+  --accent: #7a2634;
+  --accent-hover: #5e1d28;
+  --accent-soft: #f7ecee;
+  --olive: #4a5d3f;
+  --olive-soft: #eef2eb;
+  --warn: #a15c12;
+  --danger: #a62632;
+  --border: #dfd9cd;
+  --border-strong: #c9c1b2;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --radius: 8px;
+  --shadow-sm: 0 2px 6px rgba(31, 29, 27, 0.05);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+  background-color: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+img {
+  display: block;
+}

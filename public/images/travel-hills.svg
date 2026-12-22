@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dfe8ee"/>
+      <stop offset="100%" stop-color="#f3ede2"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="460" fill="url(#sky)"/>
+  <circle cx="690" cy="128" r="64" fill="#d9a870" opacity="0.72"/>
+  <path d="M0 320 Q200 220 390 295 T900 265 L900 460 L0 460 Z" fill="#6f8072"/>
+  <path d="M0 360 Q240 280 510 350 T900 320 L900 460 L0 460 Z" fill="#465749"/>
+  <path d="M0 400 Q260 355 560 405 T900 380 L900 460 L0 460 Z" fill="#2c3930"/>
+  <text x="58" y="88" font-family="Georgia, serif" font-size="28" fill="#2c3930" font-weight="600">TRAVEL JOURNAL</text>
+  <text x="58" y="120" font-family="Arial, sans-serif" font-size="14" letter-spacing="2.5" fill="#5e685f">DARJEELING &amp; EASTERN HIMALAYAS</text>
+</svg>

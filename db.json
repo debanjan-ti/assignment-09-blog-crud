@@ -1,0 +1,59 @@
+{
+  "blogs": [
+    {
+      "id": 1,
+      "title": "Slow Mornings in the Hills: Two Quiet Days Above the Clouds",
+      "author": "Anirban Sen",
+      "category": "Travel",
+      "imageUrl": "/images/travel-hills.svg",
+      "videoUrl": "",
+      "createdAt": "2026-12-10T08:30:00.000Z",
+      "updatedAt": "2026-12-10T08:30:00.000Z",
+      "content": "Waking up before sunrise in the eastern foothills changes how you measure time. Without a packed itinerary or crowded sightseeing bus, the entire morning stretches out into simple, memorable moments: fog lifting off cedar slopes, the faint clink of porcelain cups from a hillside tea shop, and crisp air that makes every walk feel unhurried.\n\nWe skipped the usual checklist of viewpoints and stayed near a narrow lane lined with bakeries and old timber homes. By eight in the morning, shopkeepers were sweeping wooden verandas while schoolchildren navigated the stone shortcuts down toward the valley. Sitting on a low wall with a warm notebook and watching the weather shift every twenty minutes taught me more about the place than any hurried guide ever could.\n\nIf you are planning a short break, pick a single town and leave half of every afternoon empty. Carry a light jacket, walk uphill whenever a side street looks interesting, and talk to the person pouring your tea. The quiet hours between big stops are almost always the ones you remember longest."
+    },
+    {
+      "id": 2,
+      "title": "Why Clean API Abstractions Make Frontend Projects Easier to Maintain",
+      "author": "Ritika Chowdhury",
+      "category": "Tech",
+      "imageUrl": "/images/tech-notes.svg",
+      "videoUrl": "",
+      "createdAt": "2026-12-12T14:15:00.000Z",
+      "updatedAt": "2026-12-12T14:15:00.000Z",
+      "content": "When building your first React application with a backend or mock REST API, it is tempting to drop Axios or Fetch calls straight inside every component. That works for a day or two—until a base URL changes, headers need updating, or error messages start looking inconsistent across pages.\n\nMoving every HTTP request into a tiny dedicated service module immediately simplifies the entire project. Components focus purely on rendering state and responding to user events, while the API module handles endpoint paths, timeouts, and request formatting in one predictable place.\n\nEven in small coursework projects backed by JSON Server, separating data access from presentation saves debugging time. Loading indicators stay uniform, network errors surface clearly to the reader, and migrating from a local mock server to a production API later becomes a one-file edit instead of a frantic hunt across a dozen components."
+    },
+    {
+      "id": 3,
+      "title": "Rebuilding a Calm Morning Routine Without a Rigid 5 AM Schedule",
+      "author": "Meera Kulkarni",
+      "category": "Lifestyle",
+      "imageUrl": "/images/lifestyle-morning.svg",
+      "videoUrl": "",
+      "createdAt": "2026-12-15T07:45:00.000Z",
+      "updatedAt": "2026-12-15T07:45:00.000Z",
+      "content": "Most productivity advice insists that a good morning begins at five o'clock with cold showers, journaling, and an hour of exercise. For anyone juggling late lectures, shifting work hours, or simply needing proper rest, that formula collapses inside a week.\n\nA calmer routine starts with one modest anchor: delay checking notifications for the first twenty minutes after waking up. Brew coffee or tea, open a window for natural light, and write down just two tasks that truly matter today. That short buffer protects your attention before headlines and group chats set the tone for your day.\n\nConsistency beats intensity every time. Whether you wake up at six or nine, ending the first half-hour feeling grounded rather than rushed quietly transforms how focused and patient you feel all afternoon."
+    },
+    {
+      "id": 4,
+      "title": "Weekend Notes From a Walkable Historic Neighborhood",
+      "author": "Kabir Verma",
+      "category": "Travel",
+      "imageUrl": "/images/travel-city.svg",
+      "videoUrl": "",
+      "createdAt": "2026-12-18T11:20:00.000Z",
+      "updatedAt": "2026-12-18T11:20:00.000Z",
+      "content": "Cities reveal their best details at walking speed. From a cab window, you only catch neon signboards and traffic lights; on foot, you notice weathered arched doorways, century-old bookstalls, hand-painted street plates, and quiet courtyards hidden right behind busy avenues.\n\nOn a recent Saturday, I picked three old tram stops on a map and walked the loops between them with no headphones. Every corner had a story—a tailor working at a foot-pedal machine, an espresso counter tucked inside a former print shop, and residents trading cricket scores across shaded balconies.\n\nNext time you visit a familiar city, step off one stop earlier than usual. Bring comfortable shoes, stay curious about narrow lanes, and stop once for something freshly baked."
+    },
+    {
+      "id": 5,
+      "title": "Practical Digital Minimalism for Cluttered Desks and Tabs",
+      "author": "Sneha Nair",
+      "category": "Lifestyle",
+      "imageUrl": "/images/lifestyle-desk.svg",
+      "videoUrl": "",
+      "createdAt": "2026-12-20T16:10:00.000Z",
+      "updatedAt": "2026-12-20T16:10:00.000Z",
+      "content": "Keeping forty browser tabs open rarely means you are getting forty things done. More often, it creates low-level mental noise every time your eyes scan the top of the screen.\n\nTry a Friday reset: bookmark only the links you genuinely need next week, clear temporary downloads, and keep a single plain-text scratchpad for active work. On your phone, move distracting social apps off the home screen so opening them takes an intentional choice rather than muscle memory.\n\nSmall bits of digital tidiness restore surprisingly large pockets of calm focus—without buying a new app or overhauling your entire workflow."
+    }
+  ]
+}
