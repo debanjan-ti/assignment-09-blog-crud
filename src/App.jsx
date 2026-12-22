@@ -14,6 +14,7 @@ import {
   estimateReadingTime,
   formatPostDate,
   getExcerpt,
+  resolveMediaUrl,
 } from './utils/blogHelpers.js';
 
 function App() {
@@ -296,7 +297,7 @@ function App() {
                     >
                       {blog.imageUrl ? (
                         <img
-                          src={blog.imageUrl}
+                          src={resolveMediaUrl(blog.imageUrl)}
                           alt={blog.title}
                           className="card-image"
                         />

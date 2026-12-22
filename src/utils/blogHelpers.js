@@ -42,3 +42,12 @@ export function getYouTubeEmbedUrl(url) {
   }
   return null;
 }
+
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/')) {
+    return `${import.meta.env.BASE_URL}${trimmed.slice(1)}`;
+  }
+  return trimmed;
+}

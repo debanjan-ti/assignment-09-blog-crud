@@ -2,6 +2,7 @@ import {
   estimateReadingTime,
   formatPostDate,
   getYouTubeEmbedUrl,
+  resolveMediaUrl,
 } from '../utils/blogHelpers.js';
 
 function BlogReader({ blog, onBack, onEdit, onDelete }) {
@@ -47,7 +48,7 @@ function BlogReader({ blog, onBack, onEdit, onDelete }) {
 
       {blog.imageUrl && (
         <figure className="reader-figure">
-          <img src={blog.imageUrl} alt={blog.title} className="reader-image" />
+          <img src={resolveMediaUrl(blog.imageUrl)} alt={blog.title} className="reader-image" />
         </figure>
       )}
 
