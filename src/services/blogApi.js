@@ -1,16 +1,13 @@
 import axios from 'axios';
 import seedData from '../../db.json';
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const STORAGE_KEY = 'margin_and_field_blogs_v1';
 
 const ENV_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim();
 const IS_LOCAL_DEV =
   typeof window !== 'undefined' && LOCAL_HOSTS.has(window.location.hostname);
 
-// On localhost or when VITE_API_BASE_URL is configured, use real Axios + JSON Server.
-// On static hosts (e.g. GitHub Pages) with no hosted backend configured, fall back
-// transparently to a browser-persisted store seeded from db.json so full CRUD works live.
 export const USING_REMOTE_API = Boolean(ENV_API_BASE) || IS_LOCAL_DEV;
 export const API_BASE_URL = ENV_API_BASE || 'http://localhost:3001';
 
@@ -22,6 +19,9 @@ const apiClient = axios.create({
   },
 });
 
+// In-memory backup used when localStorage is unavailable or blocked
+let memoryBlogsCache = null;
+
 function sortNewestFirst(list) {
   return [...list].sort((a, b) =>
     String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
@@ -31,12 +31,18 @@ function sortNewestFirst(list) {
 function readLocalBlogs() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
+    if (raw !== null) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) {
+        memoryBlogsCache = parsed;
+        return parsed;
+      }
     }
   } catch {
-    // ignore storage errors
+    // fall through to memory cache
+  }
+  if (memoryBlogsCache !== null) {
+    return memoryBlogsCache;
   }
   const initial = Array.isArray(seedData?.blogs) ? seedData.blogs : [];
   writeLocalBlogs(initial);
@@ -44,28 +50,34 @@ function readLocalBlogs() {
 }
 
 function writeLocalBlogs(blogs) {
+  memoryBlogsCache = blogs;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(blogs));
   } catch {
-    // ignore storage errors
+    // ignore storage errors; memoryBlogsCache remains up to date
   }
 }
 
-function simulateDelay(ms = 180) {
+function simulateDelay(ms = 140) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function fetchBlogs(keyword = '') {
+export async function fetchBlogs(keyword = '', { signal } = {}) {
   const trimmed = keyword.trim();
 
   if (USING_REMOTE_API) {
     const params = trimmed ? { q: trimmed } : undefined;
-    const response = await apiClient.get('/blogs', { params });
+    const response = await apiClient.get('/blogs', { params, signal });
     const list = Array.isArray(response.data) ? response.data : [];
     return sortNewestFirst(list);
   }
 
-  await simulateDelay(160);
+  await simulateDelay(140);
+  if (signal?.aborted) {
+    const err = new Error('aborted');
+    err.name = 'CanceledError';
+    throw err;
+  }
   const all = readLocalBlogs();
   if (!trimmed) return sortNewestFirst(all);
   const q = trimmed.toLowerCase();
@@ -86,9 +98,12 @@ export async function createBlog(blogData) {
     return response.data;
   }
 
-  await simulateDelay(140);
+  await simulateDelay(120);
   const all = readLocalBlogs();
-  const maxId = all.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0);
+  const maxId = all.reduce((max, item) => {
+    const numeric = Number(item.id);
+    return Number.isFinite(numeric) ? Math.max(max, numeric) : max;
+  }, 0);
   const created = { ...blogData, id: maxId + 1 };
   writeLocalBlogs([created, ...all]);
   return created;
@@ -96,12 +111,18 @@ export async function createBlog(blogData) {
 
 export async function updateBlog(id, blogData) {
   if (USING_REMOTE_API) {
-    const response = await apiClient.put(`/blogs/${id}`, blogData);
+    const response = await apiClient.put(`/blogs/${encodeURIComponent(id)}`, blogData);
     return response.data;
   }
 
-  await simulateDelay(140);
+  await simulateDelay(120);
   const all = readLocalBlogs();
+  const exists = all.some((item) => String(item.id) === String(id));
+  if (!exists) {
+    const err = new Error('Blog post not found.');
+    err.response = { status: 404, statusText: 'Not Found' };
+    throw err;
+  }
   const updated = { ...blogData, id };
   writeLocalBlogs(
     all.map((item) => (String(item.id) === String(id) ? updated : item))
@@ -111,20 +132,14 @@ export async function updateBlog(id, blogData) {
 
 export async function deleteBlog(id) {
   if (USING_REMOTE_API) {
-    await apiClient.delete(`/blogs/${id}`);
+    await apiClient.delete(`/blogs/${encodeURIComponent(id)}`);
     return id;
   }
 
-  await simulateDelay(120);
+  await simulateDelay(100);
   const all = readLocalBlogs();
   writeLocalBlogs(all.filter((item) => String(item.id) !== String(id)));
   return id;
-}
-
-export async function resetSeedBlogs() {
-  const initial = Array.isArray(seedData?.blogs) ? seedData.blogs : [];
-  writeLocalBlogs(initial);
-  return sortNewestFirst(initial);
 }
 
 export function getReadableApiError(error) {
@@ -132,7 +147,7 @@ export function getReadableApiError(error) {
     return `Request timed out while contacting JSON Server (${API_BASE_URL}).`;
   }
   if (!error.response) {
-    return `Could not connect to JSON Server at ${API_BASE_URL}. Start it with "npm.cmd run server" or "npm.cmd run dev:all" inside assignment-09.`;
+    return `Could not connect to JSON Server at ${API_BASE_URL}. Start it with "npm run server" or "npm run dev:all".`;
   }
   return `API request failed (HTTP ${error.response.status}): ${
     error.response.statusText || 'Server error'

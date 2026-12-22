@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import BlogEditor from './components/BlogEditor.jsx';
 import BlogReader from './components/BlogReader.jsx';
 import {
@@ -20,8 +20,10 @@ import {
 
 function App() {
   const [blogs, setBlogs] = useState([]);
+  const [brokenImages, setBrokenImages] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [errorSource, setErrorSource] = useState('load'); // 'load' | 'mutation'
   const [notice, setNotice] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [activeKeyword, setActiveKeyword] = useState('');
@@ -32,22 +34,49 @@ function App() {
   const [activeBlog, setActiveBlog] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  const requestIdRef = useRef(0);
+  const controllerRef = useRef(null);
+
   const loadBlogs = useCallback(async (keyword = '') => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    const reqId = requestIdRef.current + 1;
+    requestIdRef.current = reqId;
+
     setLoading(true);
     setError('');
+    setErrorSource('load');
     try {
-      const data = await fetchBlogs(keyword);
+      const data = await fetchBlogs(keyword, { signal: controller.signal });
+      if (reqId !== requestIdRef.current) return;
       setBlogs(data);
     } catch (err) {
+      if (
+        err?.name === 'AbortError' ||
+        err?.name === 'CanceledError' ||
+        err?.code === 'ERR_CANCELED' ||
+        reqId !== requestIdRef.current
+      ) {
+        return;
+      }
       setError(getReadableApiError(err));
+      setErrorSource('load');
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     loadBlogs(activeKeyword);
+    return () => controllerRef.current?.abort();
   }, [activeKeyword, loadBlogs]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [mode, activeBlog?.id]);
 
   const visibleBlogs = blogs.filter(
     (blog) => selectedCategory === 'All' || blog.category === selectedCategory
@@ -55,33 +84,45 @@ function App() {
 
   const handleSearchSubmit = (event) => {
     event.preventDefault();
+    setError('');
+    setNotice('');
     setMode('list');
     setActiveBlog(null);
-    setActiveKeyword(searchInput.trim());
+    const trimmed = searchInput.trim();
+    if (trimmed === activeKeyword) {
+      loadBlogs(trimmed);
+    } else {
+      setActiveKeyword(trimmed);
+    }
   };
 
   const handleClearSearch = () => {
     setSearchInput('');
     setActiveKeyword('');
     setSelectedCategory('All');
+    setError('');
+    setNotice('');
   };
 
   const handleOpenCreate = () => {
     setActiveBlog(null);
     setMode('create');
     setNotice('');
+    setError('');
   };
 
   const handleOpenView = (blog) => {
     setActiveBlog(blog);
     setMode('view');
     setNotice('');
+    setError('');
   };
 
   const handleOpenEdit = (blog) => {
     setActiveBlog(blog);
     setMode('edit');
     setNotice('');
+    setError('');
   };
 
   const handleSave = async (payload) => {
@@ -90,21 +131,32 @@ function App() {
     try {
       if (mode === 'edit' && payload.id != null) {
         const updated = await updateBlog(payload.id, payload);
-        setBlogs((prev) =>
-          prev.map((item) => (item.id === updated.id ? updated : item))
-        );
         setActiveBlog(updated);
         setMode('view');
         setNotice(`Updated "${updated.title}".`);
+        if (activeKeyword) {
+          loadBlogs(activeKeyword);
+        } else {
+          setBlogs((prev) =>
+            prev.map((item) =>
+              String(item.id) === String(updated.id) ? updated : item
+            )
+          );
+        }
       } else {
         const created = await createBlog(payload);
-        setBlogs((prev) => [created, ...prev]);
         setActiveBlog(created);
         setMode('view');
         setNotice(`Published "${created.title}".`);
+        if (activeKeyword) {
+          loadBlogs(activeKeyword);
+        } else {
+          setBlogs((prev) => [created, ...prev]);
+        }
       }
     } catch (err) {
       setError(getReadableApiError(err));
+      setErrorSource('mutation');
     } finally {
       setIsSaving(false);
     }
@@ -121,14 +173,17 @@ function App() {
     setError('');
     try {
       await deleteBlog(blog.id);
-      setBlogs((prev) => prev.filter((item) => item.id !== blog.id));
-      if (activeBlog?.id === blog.id) {
+      setBlogs((prev) =>
+        prev.filter((item) => String(item.id) !== String(blog.id))
+      );
+      if (activeBlog && String(activeBlog.id) === String(blog.id)) {
         setActiveBlog(null);
         setMode('list');
       }
       setNotice(`Deleted "${blog.title}".`);
     } catch (err) {
       setError(getReadableApiError(err));
+      setErrorSource('mutation');
     }
   };
 
@@ -142,6 +197,8 @@ function App() {
             onClick={() => {
               setMode('list');
               setActiveBlog(null);
+              setError('');
+              setNotice('');
             }}
           >
             <span className="brand-title">Margin &amp; Field</span>
@@ -179,21 +236,33 @@ function App() {
             <div>
               <strong>API Error:</strong> {error}
             </div>
-            <button
-              type="button"
-              className="btn btn-sm btn-secondary"
-              onClick={() => loadBlogs(activeKeyword)}
-            >
-              Retry
-            </button>
+            {errorSource === 'load' ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                onClick={() => loadBlogs(activeKeyword)}
+              >
+                Retry
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                onClick={() => setError('')}
+              >
+                Dismiss
+              </button>
+            )}
           </div>
         )}
 
         {mode === 'create' || mode === 'edit' ? (
           <BlogEditor
+            key={mode === 'edit' ? `edit-${activeBlog?.id}` : 'create'}
             initialBlog={mode === 'edit' ? activeBlog : null}
             onSave={handleSave}
             onCancel={() => {
+              setError('');
               if (mode === 'edit' && activeBlog) {
                 setMode('view');
               } else {
@@ -204,10 +273,12 @@ function App() {
           />
         ) : mode === 'view' && activeBlog ? (
           <BlogReader
+            key={activeBlog.id}
             blog={activeBlog}
             onBack={() => {
               setActiveBlog(null);
               setMode('list');
+              setError('');
             }}
             onEdit={handleOpenEdit}
             onDelete={handleDelete}
@@ -215,13 +286,12 @@ function App() {
         ) : (
           <>
             <section className="filter-bar" aria-label="Search and categories">
-              <div className="category-tabs" role="tablist">
+              <div className="category-tabs" role="group" aria-label="Categories">
                 {CATEGORIES.map((category) => (
                   <button
                     key={category}
                     type="button"
-                    role="tab"
-                    aria-selected={selectedCategory === category}
+                    aria-pressed={selectedCategory === category}
                     className={
                       selectedCategory === category
                         ? 'cat-tab active'
@@ -237,6 +307,7 @@ function App() {
               <form className="search-form" onSubmit={handleSearchSubmit}>
                 <input
                   type="search"
+                  aria-label="Search articles by keyword"
                   placeholder="Search articles by keyword..."
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
@@ -260,7 +331,11 @@ function App() {
               <div className="state-box" role="status" aria-live="polite">
                 <div className="spinner" aria-hidden="true" />
                 <h2>Loading stories...</h2>
-                <p>Fetching articles from JSON Server via Axios.</p>
+                <p>
+                  {USING_REMOTE_API
+                    ? 'Fetching articles from JSON Server via Axios.'
+                    : 'Loading articles...'}
+                </p>
               </div>
             ) : visibleBlogs.length === 0 ? (
               <div className="state-box">
@@ -290,81 +365,91 @@ function App() {
               </div>
             ) : (
               <div className="blog-grid">
-                {visibleBlogs.map((blog) => (
-                  <article key={blog.id} className="blog-card">
-                    <button
-                      type="button"
-                      className="card-media-btn"
-                      onClick={() => handleOpenView(blog)}
-                      aria-label={`Read ${blog.title}`}
-                    >
-                      {blog.imageUrl ? (
-                        <img
-                          src={resolveMediaUrl(blog.imageUrl)}
-                          alt={blog.title}
-                          className="card-image"
-                        />
-                      ) : (
-                        <div className="card-image-placeholder">
-                          <span>{blog.category}</span>
+                {visibleBlogs.map((blog) => {
+                  const safeImg = resolveMediaUrl(blog.imageUrl);
+                  const showImg = safeImg && !brokenImages[safeImg];
+                  return (
+                    <article key={blog.id} className="blog-card">
+                      <button
+                        type="button"
+                        className="card-media-btn"
+                        onClick={() => handleOpenView(blog)}
+                        aria-label={`Read ${blog.title}`}
+                      >
+                        {showImg ? (
+                          <img
+                            src={safeImg}
+                            alt={blog.title}
+                            className="card-image"
+                            onError={() =>
+                              setBrokenImages((prev) => ({
+                                ...prev,
+                                [safeImg]: true,
+                              }))
+                            }
+                          />
+                        ) : (
+                          <div className="card-image-placeholder">
+                            <span>{blog.category}</span>
+                          </div>
+                        )}
+                        {blog.videoUrl && (
+                          <span className="video-pill">Includes Video</span>
+                        )}
+                      </button>
+
+                      <div className="card-body">
+                        <div className="card-meta-top">
+                          <span className="cat-tag">{blog.category}</span>
+                          <span className="read-time">
+                            {estimateReadingTime(blog.content)} &middot;{' '}
+                            {countWords(blog.content)} words
+                          </span>
                         </div>
-                      )}
-                      {blog.videoUrl && (
-                        <span className="video-pill">Includes Video</span>
-                      )}
-                    </button>
 
-                    <div className="card-body">
-                      <div className="card-meta-top">
-                        <span className="cat-tag">{blog.category}</span>
-                        <span className="read-time">
-                          {estimateReadingTime(blog.content)} &middot;{' '}
-                          {countWords(blog.content)} words
-                        </span>
-                      </div>
-
-                      <h2 className="card-title">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenView(blog)}
-                        >
-                          {blog.title}
-                        </button>
-                      </h2>
-
-                      <p className="card-excerpt">{getExcerpt(blog.content)}</p>
-
-                      <div className="card-footer">
-                        <span className="card-author">
-                          {blog.author} &middot; {formatPostDate(blog.createdAt)}
-                        </span>
-                        <div className="card-actions">
+                        <h2 className="card-title">
                           <button
                             type="button"
-                            className="action-link"
                             onClick={() => handleOpenView(blog)}
                           >
-                            Read
+                            {blog.title}
                           </button>
-                          <button
-                            type="button"
-                            className="action-link"
-                            onClick={() => handleOpenEdit(blog)}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="action-link action-danger"
-                            onClick={() => handleDelete(blog)}
-                          >
-                            Delete
-                          </button>
+                        </h2>
+
+                        <p className="card-excerpt">{getExcerpt(blog.content)}</p>
+
+                        <div className="card-footer">
+                          <span className="card-author">
+                            {blog.author} &middot; {formatPostDate(blog.createdAt)}
+                          </span>
+                          <div className="card-actions">
+                            <button
+                              type="button"
+                              className="action-link"
+                              onClick={() => handleOpenView(blog)}
+                            >
+                              Read
+                            </button>
+                            <button
+                              type="button"
+                              className="action-link"
+                              onClick={() => handleOpenEdit(blog)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="action-link action-danger"
+                              onClick={() => handleDelete(blog)}
+                            >
+                              Delete
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
             )}
           </>
@@ -374,9 +459,16 @@ function App() {
       <footer className="blog-footer">
         <div className="container">
           <p>
-            Margin &amp; Field &middot; React CRUD with <strong>Axios</strong>{' '}
-            &amp; <strong>JSON Server</strong> (<code>db.json</code> on port
-            3001) &middot; 1,000-word article limit
+            Margin &amp; Field &middot;{' '}
+            {USING_REMOTE_API ? (
+              <>
+                React CRUD with <strong>Axios</strong> &amp;{' '}
+                <strong>JSON Server</strong> (<code>db.json</code> on port 3001)
+              </>
+            ) : (
+              <>Editorial Blog Application (CRUD)</>
+            )}{' '}
+            &middot; 1,000-word article limit
           </p>
         </div>
       </footer>

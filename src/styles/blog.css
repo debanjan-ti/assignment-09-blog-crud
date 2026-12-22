@@ -204,7 +204,7 @@
 /* Blog Grid */
 .blog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
   gap: 1.45rem;
 }
 
@@ -291,6 +291,7 @@
   font-family: var(--font-serif);
   font-size: 1.22rem;
   line-height: 1.28;
+  overflow-wrap: anywhere;
 }
 
 .card-title button {
@@ -313,6 +314,7 @@
   font-size: 0.88rem;
   color: var(--ink-secondary);
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .card-footer {
@@ -430,6 +432,13 @@
   display: block;
 }
 
+.media-fallback-msg {
+  padding: 2rem 1.25rem;
+  text-align: center;
+  color: #dfd9cd;
+  font-size: 0.9rem;
+}
+
 .reader-body {
   font-family: var(--font-serif);
   font-size: 1.09rem;
@@ -438,6 +447,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
+  overflow-wrap: anywhere;
 }
 
 /* Editor View */
@@ -515,6 +525,7 @@
 .field textarea:focus {
   outline: none;
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(122, 38, 52, 0.14);
 }
 
 .input-over {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { countWords, MAX_WORDS } from '../utils/blogHelpers.js';
+import { countWords, isValidMediaUrl, MAX_WORDS } from '../utils/blogHelpers.js';
 
 const POST_CATEGORIES = ['Travel', 'Tech', 'Lifestyle'];
 
@@ -33,6 +33,14 @@ function BlogEditor({ initialBlog, onSave, onCancel, isSaving }) {
     }
     if (!formData.author.trim()) {
       setError('Please enter an author name.');
+      return;
+    }
+    if (!isValidMediaUrl(formData.imageUrl)) {
+      setError('Image URL must be an http(s) URL or a relative path starting with /.');
+      return;
+    }
+    if (!isValidMediaUrl(formData.videoUrl)) {
+      setError('Video URL must be an http(s) URL or a relative path starting with /.');
       return;
     }
     if (wordCount === 0) {
@@ -70,7 +78,12 @@ function BlogEditor({ initialBlog, onSave, onCancel, isSaving }) {
             MP4/WebM). Max {MAX_WORDS} words.
           </p>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={onCancel}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={isSaving}
+          onClick={onCancel}
+        >
           Cancel
         </button>
       </div>
@@ -89,6 +102,7 @@ function BlogEditor({ initialBlog, onSave, onCancel, isSaving }) {
               id="blog-title"
               name="title"
               type="text"
+              aria-required="true"
               placeholder="Write a clear, memorable title"
               value={formData.title}
               onChange={handleChange}
@@ -101,6 +115,7 @@ function BlogEditor({ initialBlog, onSave, onCancel, isSaving }) {
               id="blog-author"
               name="author"
               type="text"
+              aria-required="true"
               placeholder="e.g., Debanjan Das"
               value={formData.author}
               onChange={handleChange}
@@ -128,7 +143,8 @@ function BlogEditor({ initialBlog, onSave, onCancel, isSaving }) {
             <input
               id="blog-image"
               name="imageUrl"
-              type="url"
+              type="text"
+              inputMode="url"
               placeholder="https://... or /images/travel-hills.svg"
               value={formData.imageUrl}
               onChange={handleChange}
@@ -140,7 +156,8 @@ function BlogEditor({ initialBlog, onSave, onCancel, isSaving }) {
             <input
               id="blog-video"
               name="videoUrl"
-              type="url"
+              type="text"
+              inputMode="url"
               placeholder="YouTube link or direct .mp4 / .webm URL"
               value={formData.videoUrl}
               onChange={handleChange}
@@ -166,6 +183,8 @@ function BlogEditor({ initialBlog, onSave, onCancel, isSaving }) {
               id="blog-content"
               name="content"
               rows="10"
+              aria-required="true"
+              aria-invalid={isOverLimit}
               placeholder="Draft your article here... (Use blank lines between paragraphs)"
               value={formData.content}
               onChange={handleChange}
@@ -184,7 +203,7 @@ function BlogEditor({ initialBlog, onSave, onCancel, isSaving }) {
               />
             </div>
             {isOverLimit && (
-              <p className="field-error">
+              <p className="field-error" role="alert">
                 Please trim {wordCount - MAX_WORDS} word
                 {wordCount - MAX_WORDS === 1 ? '' : 's'} to stay within the{' '}
                 {MAX_WORDS}-word limit.
@@ -194,7 +213,12 @@ function BlogEditor({ initialBlog, onSave, onCancel, isSaving }) {
         </div>
 
         <div className="editor-actions">
-          <button type="button" className="btn btn-secondary" onClick={onCancel}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={isSaving}
+            onClick={onCancel}
+          >
             Cancel
           </button>
           <button

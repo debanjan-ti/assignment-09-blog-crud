@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   estimateReadingTime,
   formatPostDate,
@@ -6,7 +7,12 @@ import {
 } from '../utils/blogHelpers.js';
 
 function BlogReader({ blog, onBack, onEdit, onDelete }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  const safeImageUrl = resolveMediaUrl(blog.imageUrl);
   const youtubeEmbed = getYouTubeEmbedUrl(blog.videoUrl);
+  const safeVideoUrl = resolveMediaUrl(blog.videoUrl);
   const paragraphs = (blog.content || '')
     .split(/\n+/)
     .map((line) => line.trim())
@@ -46,9 +52,14 @@ function BlogReader({ blog, onBack, onEdit, onDelete }) {
         </p>
       </header>
 
-      {blog.imageUrl && (
+      {safeImageUrl && !imageFailed && (
         <figure className="reader-figure">
-          <img src={resolveMediaUrl(blog.imageUrl)} alt={blog.title} className="reader-image" />
+          <img
+            src={safeImageUrl}
+            alt={blog.title}
+            className="reader-image"
+            onError={() => setImageFailed(true)}
+          />
         </figure>
       )}
 
@@ -62,10 +73,19 @@ function BlogReader({ blog, onBack, onEdit, onDelete }) {
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
             />
-          ) : (
-            <video src={blog.videoUrl} controls className="reader-video">
+          ) : safeVideoUrl && !videoFailed ? (
+            <video
+              src={safeVideoUrl}
+              controls
+              className="reader-video"
+              onError={() => setVideoFailed(true)}
+            >
               Your browser does not support embedded video playback.
             </video>
+          ) : (
+            <p className="media-fallback-msg">
+              Unable to load embedded video from the provided URL.
+            </p>
           )}
         </div>
       )}
